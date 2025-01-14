@@ -7,9 +7,8 @@ Inspired by [https://github.com/PanderMusubi/lunar-phase-calendar](https://githu
 ## Usage
 ```
 python3 generate.py
+python3 generate.py --start_year 2025 --end_year 2099
 ```
 
 ## Wishlist
-- Add emojis for seasonal phenomenon.
-- Add arguments for start/end year, or how many years to go out
 - Add support for other regions (time zones) and languages. Currently only English and Pacific Time are supported.
