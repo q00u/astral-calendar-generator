@@ -65,7 +65,9 @@ TAG_LABEL = {
 # ---------------------------------------------------------------------------
 
 def load_translations(lang_code='en'):
-    """Load translations by layering a language file over the English base."""
+    """Load translations by layering a language file over the English base.
+    Returns (translations, resolved_lang_code) -- resolved_lang_code may
+    differ from lang_code if it fell back to English."""
     # Always start with English as the base
     en_file = TRANSLATIONS_DIR / 'en.json'
     if not en_file.exists():
@@ -86,8 +88,9 @@ def load_translations(lang_code='en'):
         else:
             print(
                 f"No translation found for '{lang_code}'; falling back to English.")
+            lang_code = 'en'  # keep the resolved code in sync with what was actually loaded
 
-    return translations
+    return translations, lang_code
 
 
 def deep_merge(base, overlay):
@@ -225,50 +228,58 @@ def build_default_filename(start_year, end_year, timezone_str, included_tags, la
 # ---------------------------------------------------------------------------
 
 def load_cache(translations, path=CACHE_FILENAME):
-    """Load cached moon/season data from disk, or return empty dict if not found."""
+    """Load cached moon/season data from disk, or return empty dict if not found.
+    If both a compressed and a plain cache file exist (e.g. after switching
+    --no-compress-cache between runs), merge both rather than only reading
+    one -- otherwise whichever file isn't read becomes stale and any years
+    only present there get silently dropped on the next save."""
     cache_path = Path(path)
-
     compressed_path = cache_path.with_suffix('.json.gz')
-    if compressed_path.exists():
-        try:
-            with gzip.open(compressed_path, 'rt', encoding='utf-8') as f:
-                data = json.load(f)
-            data.setdefault('moon', {})
-            data.setdefault('season', {})
-            return data
-        except (json.JSONDecodeError, OSError) as e:
-            print(translations.get('messages', {}).get(
-                'error_cache', "Warning: couldn't read compressed cache ({e}); trying uncompressed."
-            ).format(e=e))
+    messages = translations.get('messages', {})
+    data = {'moon': {}, 'season': {}}
 
-    if cache_path.exists():
+    # Check both possible locations and merge whatever's found, compressed first
+    sources = [
+        (compressed_path, lambda p: gzip.open(p, 'rt', encoding='utf-8')),
+        (cache_path, lambda p: open(p, 'r', encoding='utf-8')),
+    ]
+    for candidate, opener in sources:
+        if not candidate.exists():
+            continue
         try:
-            with open(cache_path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-            data.setdefault('moon', {})
-            data.setdefault('season', {})
-            return data
+            with opener(candidate) as f:
+                loaded = json.load(f)
+            data['moon'].update(loaded.get('moon', {}))
+            data['season'].update(loaded.get('season', {}))
         except (json.JSONDecodeError, OSError) as e:
-            print(translations.get('messages', {}).get(
-                'error_cache', "Warning: couldn't read cache ({e}); starting fresh."
-            ).format(e=e))
+            print(messages.get(
+                'error_cache', "Warning: couldn't read {path} ({e}); skipping."
+            ).format(path=candidate, e=e))
 
-    return {'moon': {}, 'season': {}}
+    return data
+
 
 def save_cache(cache, path=CACHE_FILENAME, compress=True):
-    """Write atomically so an interrupted run can't corrupt the cache file."""
+    """Write atomically so an interrupted run can't corrupt the cache file.
+    Also removes the other format's file afterward, so there's only ever
+    one cache on disk -- otherwise toggling --no-compress-cache between
+    runs leaves a stale copy behind that can shadow newer data later."""
     cache_path = Path(path)
     compressed_path = cache_path.with_suffix('.json.gz')
-    tmp_path = compressed_path.with_suffix('.tmp')
+    target = compressed_path if compress else cache_path
+    other = cache_path if compress else compressed_path
+    tmp_path = target.with_suffix(target.suffix + '.tmp')
 
     if compress:
         with gzip.open(tmp_path, 'wt', encoding='utf-8', compresslevel=9) as f:
             json.dump(cache, f)
-        tmp_path.replace(compressed_path)
     else:
         with open(tmp_path, 'w', encoding='utf-8') as f:
             json.dump(cache, f)
-        tmp_path.replace(cache_path)
+    tmp_path.replace(target)
+
+    if other.exists():
+        other.unlink()
 
 
 def fetch_with_cache(translations, category, year, url, cache, refresh_cache, max_retries=5, retry_delay=5):
@@ -350,7 +361,7 @@ def generate(start_year, end_year, timezone_str, cache_path, compress_cache=True
              language='en', output_filename=None, refresh_cache=False):
     """Generate an iCalendar (.ics) file for astronomical events."""
     # Load translations
-    translations = load_translations(language)
+    translations, language = load_translations(language)
     messages = translations.get('messages', {})
 
     included_tags = resolve_included_tags(include_types, exclude_types)
