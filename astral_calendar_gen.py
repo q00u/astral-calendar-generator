@@ -9,7 +9,7 @@ from datetime import UTC, datetime  # Requires Python 3.11+
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, available_timezones
 
 from icalendar import Calendar, Event
 
@@ -381,6 +381,44 @@ def generate(start_year, end_year, timezone_str, include_types=None, exclude_typ
     return output_filename
 
 # ---------------------------------------------------------------------------
+# Timezones
+# ---------------------------------------------------------------------------
+
+def get_system_timezone():
+    """Get the system's timezone, falling back to America/Los_Angeles."""
+    # Get all available IANA timezones
+    available = available_timezones()
+
+    # Try environment variables first
+    env_vars = ['TZ', 'TIMEZONE']
+    for var in env_vars:
+        tz = os.environ.get(var)
+        if tz and tz in available:
+            return tz
+
+    # Try from datetime
+    try:
+        local_tz = datetime.now().astimezone().tzinfo
+        if local_tz and hasattr(local_tz, 'key'):
+            tz_key = local_tz.key
+            if tz_key in available:
+                return tz_key
+    except Exception:
+        pass
+
+    # Try reading /etc/timezone (Linux/macOS)
+    try:
+        with open('/etc/timezone', 'r') as f:
+            tz = f.read().strip()
+            if tz in available:
+                return tz
+    except (FileNotFoundError, PermissionError, OSError):
+        pass
+
+    # Fallback to Pacific Time
+    return 'America/Los_Angeles'
+
+# ---------------------------------------------------------------------------
 # Language
 # ---------------------------------------------------------------------------
 
@@ -435,7 +473,7 @@ def main():
                         help='First year to include in calendar (default: current year)')
     parser.add_argument('-e', '--end_year', type=int, default=datetime.now().year + 10,
                         help='Last year to include in calendar (default: current year + 10)')
-    parser.add_argument('-tz', '--timezone', default='America/Los_Angeles',
+    parser.add_argument('-tz', '--timezone', default=get_system_timezone(),
                         help='Timezone for all-day events (e.g., America/New_York, Europe/London, Australia/Sydney)')
     parser.add_argument('--include', nargs='+',
                         choices=['moon', 'season', 'solstice',

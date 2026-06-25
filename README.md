@@ -36,7 +36,7 @@ python3 astral_calendar_gen.py --language es
 | --- | --- | --- |
 | `-s`, `--start_year` | current year | First year to include in the calendar |
 | `-e`, `--end_year` | current year + 10 | Last year to include in the calendar |
-| `-tz`, `--timezone` | `America/Los_Angeles` | Timezone used to determine the local date of each all-day event (e.g. `America/New_York`, `Europe/London`, `Australia/Sydney`) |
+| `-tz`, `--timezone` | Local system timezone | Timezone used to determine the local date of each all-day event (e.g. `America/New_York`, `Europe/London`, `Australia/Sydney`) |
 | `--include` | Include everything | Only include specific event types (e.g., `--include solstice equinox`) |
 | `--exclude` | Exclude nothing | Exclude specific event types (e.g., `--exclude moon`) |
 | `-lang`, `--language` | Local system language | Language for event names and messages |
