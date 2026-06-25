@@ -3,6 +3,8 @@
 import argparse
 import hashlib
 import json
+import locale
+import os
 from datetime import UTC, datetime  # Requires Python 3.11+
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -178,11 +180,12 @@ def describe_filters(messages, included_tags):
 # Output filename
 # ---------------------------------------------------------------------------
 
-def build_default_filename(start_year, end_year, timezone_str, included_tags):
+def build_default_filename(start_year, end_year, timezone_str, included_tags, language='en'):
     """Build a default output filename based on years, timezone, and filters."""
     year_part = str(
         start_year) if start_year == end_year else f'{start_year}-{end_year}'
     tz_part = timezone_str.rsplit('/', 1)[-1]
+    lang_part = '' if language == 'en' else f'_{language}'
 
     missing_tags = ALL_TAGS - included_tags
     if included_tags == ALL_TAGS:
@@ -194,7 +197,7 @@ def build_default_filename(start_year, end_year, timezone_str, included_tags):
         filter_part = '_no-' + \
             '-'.join(sorted(TAG_ABBREV[t] for t in missing_tags))
 
-    return f'astral-calendar_{year_part}_{tz_part}{filter_part}.ics'
+    return f'astral-calendar_{year_part}_{tz_part}{lang_part}{filter_part}.ics'
 
 
 # ---------------------------------------------------------------------------
@@ -259,7 +262,8 @@ def get_events_for_year(year, translations, included_tags, cache, refresh_cache)
     # Moon phases
     if included_tags & {EVENT_MOON}:
         url = f"https://aa.usno.navy.mil/api/moon/phases/year?year={year}"
-        api_data = fetch_with_cache(translations, 'moon', year, url, cache, refresh_cache)
+        api_data = fetch_with_cache(
+            translations, 'moon', year, url, cache, refresh_cache)
         for phase in api_data["phasedata"]:
             hour, minute = phase["time"].split(":")
             dt = datetime(phase["year"], phase["month"],
@@ -269,7 +273,8 @@ def get_events_for_year(year, translations, included_tags, cache, refresh_cache)
     # Seasonal events
     if included_tags & set(SEASON_SUBTYPES):
         url = f"https://aa.usno.navy.mil/api/seasons?year={year}"
-        api_data = fetch_with_cache(translations, 'season', year, url, cache, refresh_cache)
+        api_data = fetch_with_cache(
+            translations, 'season', year, url, cache, refresh_cache)
         for event in api_data["data"]:
             if event["phenom"].lower() not in included_tags:
                 continue
@@ -296,14 +301,15 @@ def generate(start_year, end_year, timezone_str, include_types=None, exclude_typ
             "No event types selected -- --include/--exclude filters cancel each other out.")
 
     output_filename = output_filename or build_default_filename(
-        start_year, end_year, timezone_str, included_tags)
+        start_year, end_year, timezone_str, included_tags, language)
 
     print(messages.get('generating', "Generating ICS for timezone: {timezone}, years: {start}-{end}").format(
         timezone=timezone_str, start=start_year, end=end_year
     ))
     filter_desc = describe_filters(messages, included_tags)
     if filter_desc:
-        print(messages.get('event_types', "Event types: {filter_desc}").format(filter_desc=filter_desc))
+        print(messages.get('event_types', "Event types: {filter_desc}").format(
+            filter_desc=filter_desc))
 
     # Create main calendar
     cal = Calendar()
@@ -374,6 +380,46 @@ def generate(start_year, end_year, timezone_str, include_types=None, exclude_typ
 
     return output_filename
 
+# ---------------------------------------------------------------------------
+# Language
+# ---------------------------------------------------------------------------
+
+def get_supported_languages():
+    """Return a set of supported language codes from available translation files."""
+    if not TRANSLATIONS_DIR.exists():
+        return {'en'}  # Fallback to English if translations directory is missing
+
+    # Find all .json files in the translations directory
+    lang_files = TRANSLATIONS_DIR.glob('*.json')
+    # Extract the stem (filename without extension) for each file
+    return {f.stem for f in lang_files if f.is_file()}
+
+
+def get_system_language():
+    """Get the system's default language code, falling back to 'en'."""
+    # Check environment variables
+    env_vars = ['LANGUAGE', 'LC_ALL', 'LC_MESSAGES', 'LANG']
+    for var in env_vars:
+        value = os.environ.get(var)
+        if value:
+            # Extract language code (e.g., 'es_ES.UTF-8' -> 'es')
+            parts = value.split('.')[0]  # Remove encoding
+            lang_code = parts.split('_')[0]  # Get base language
+            if lang_code and len(lang_code) == 2:
+                return lang_code.lower()
+
+    # Fall back to locale
+    try:
+        lang_code, _ = locale.getdefaultlocale()
+        if lang_code:
+            lang_code = lang_code.split('_')[0]
+            if lang_code and len(lang_code) == 2:
+                return lang_code.lower()
+    except Exception:
+        pass
+
+    # Default to English
+    return 'en'
 
 # ---------------------------------------------------------------------------
 # CLI
@@ -400,7 +446,7 @@ def main():
                                  'equinox', 'perihelion', 'aphelion'],
                         help='Exclude specific event types (e.g., --exclude moon). '
                         'Exclude always wins over include for overlapping types.')
-    parser.add_argument('--lang', '--language', dest='language', default='en',
+    parser.add_argument('-lang', '--language', default=get_system_language(),
                         help='Language for event names and messages (e.g., en, es, fr, de, ja, zh, pt, it)')
     parser.add_argument('-o', '--output',
                         help='Output filename (default: derived from years, timezone, and filters)')
@@ -412,6 +458,14 @@ def main():
     # Validate that we don't have conflicting include/exclude filters
     if args.include and args.exclude and set(args.include) & set(args.exclude):
         parser.error("Cannot include and exclude the same event type")
+
+    # Validate language
+    supported = get_supported_languages()
+    if args.language not in supported:
+        print(f"Warning: Language '{args.language}' not supported.")
+        print(f"  Available: {', '.join(sorted(supported))}.")
+        print("Falling back to English.")
+        args.language = 'en'
 
     generate(args.start_year, args.end_year, args.timezone, args.include, args.exclude,
              args.language, args.output, args.refresh_cache)

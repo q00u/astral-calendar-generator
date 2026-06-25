@@ -28,15 +28,16 @@
   },
   "messages": {
     "generating": "Generating ICS for timezone: {timezone}, years: {start}-{end}",
+    "event_types": "Event types: {filter_desc}",
     "processing": "Processing {year}...",
     "skipping": "  Skipping {year}: Year out USNO API range ({min}-{max})",
-    "error_moon": "Error fetching moon phase data for {year}",
-    "error_season": "Error fetching seasonal event data for {year}",
+    "error_cache": "Warning: couldn't read cache ({e}); starting fresh.",
+    "error_fetch": "Failed to fetch {category} data for {year}: {e}",
     "complete": "✅ Calendar generated: {filename}",
     "total_events": "   Total events: {count}",
     "timezone": "   Timezone: {timezone}",
-    "including": "Including only: {types}",
-    "excluding": "Excluding: {types}",
+    "including": "Only {tags}",
+    "excluding": "Excluding {tags}",
     "progress": "  {year}: {count} events so far"
   }
 }

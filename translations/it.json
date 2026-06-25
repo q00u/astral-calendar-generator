@@ -16,15 +16,16 @@
   },
   "messages": {
     "generating": "Generazione ICS per il fuso orario: {timezone}, anni: {start}-{end}",
+    "event_types": "Tipi di evento: {filter_desc}",
     "processing": "Elaborazione {year}...",
     "skipping": "  Salto {year}: Anno fuori dall'intervallo API USNO ({min}-{max})",
-    "error_moon": "Errore nel recupero dei dati delle fasi lunari per {year}",
-    "error_season": "Errore nel recupero dei dati degli eventi stagionali per {year}",
+    "error_cache": "Attenzione: impossibile leggere la cache ({e}); si ricomincia da capo.",
+    "error_fetch": "Impossibile recuperare i dati di {category} per {year}: {e}",
     "complete": "✅ Calendario generato: {filename}",
     "total_events": "   Totale eventi: {count}",
     "timezone": "   Fuso orario: {timezone}",
-    "including": "Includendo solo: {types}",
-    "excluding": "Escludendo: {types}",
+    "including": "Solo {tags}",
+    "excluding": "Escludendo {tags}",
     "progress": "  {year}: {count} eventi finora"
   }
 }

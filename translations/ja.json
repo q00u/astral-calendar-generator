@@ -16,15 +16,16 @@
   },
   "messages": {
     "generating": "ICSを生成中: タイムゾーン {timezone}, 年 {start}-{end}",
+    "event_types": "イベントタイプ: {filter_desc}",
     "processing": "{year} を処理中...",
     "skipping": "  {year} をスキップ: USNO API範囲外 ({min}-{max})",
-    "error_moon": "{year} の月相データの取得に失敗しました",
-    "error_season": "{year} の季節イベントデータの取得に失敗しました",
+    "error_cache": "警告: キャッシュを読み取れません ({e}); 新規作成します。",
+    "error_fetch": "{category} データの取得に失敗しました ({year}): {e}",
     "complete": "✅ カレンダーを生成しました: {filename}",
     "total_events": "   総イベント数: {count}",
     "timezone": "   タイムゾーン: {timezone}",
-    "including": "次のみを含む: {types}",
-    "excluding": "次を除外: {types}",
+    "including": "{tags} のみ",
+    "excluding": "{tags} を除外",
     "progress": "  {year}: 現在 {count} 件のイベント"
   }
 }

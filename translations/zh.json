@@ -16,15 +16,16 @@
   },
   "messages": {
     "generating": "正在生成ICS文件: 时区 {timezone}, 年份 {start}-{end}",
+    "event_types": "事件类型: {filter_desc}",
     "processing": "正在处理 {year}...",
     "skipping": "  跳过 {year}: 年份超出USNO API范围 ({min}-{max})",
-    "error_moon": "获取 {year} 的月相数据时出错",
-    "error_season": "获取 {year} 的季节事件数据时出错",
+    "error_cache": "警告: 无法读取缓存 ({e}); 正在重新开始。",
+    "error_fetch": "获取 {year} 的 {category} 数据失败: {e}",
     "complete": "✅ 日历生成完毕: {filename}",
     "total_events": "   事件总数: {count}",
     "timezone": "   时区: {timezone}",
-    "including": "仅包括: {types}",
-    "excluding": "排除: {types}",
+    "including": "仅 {tags}",
+    "excluding": "排除 {tags}",
     "progress": "  {year}: 已有 {count} 个事件"
   }
 }

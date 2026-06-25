@@ -16,15 +16,16 @@
   },
   "messages": {
     "generating": "Generiere ICS für Zeitzone: {timezone}, Jahre: {start}-{end}",
+    "event_types": "Ereignistypen: {filter_desc}",
     "processing": "Verarbeite {year}...",
     "skipping": "  Überspringe {year}: Jahr außerhalb des USNO API-Bereichs ({min}-{max})",
-    "error_moon": "Fehler beim Abrufen der Mondphasendaten für {year}",
-    "error_season": "Fehler beim Abrufen der Jahreszeitendaten für {year}",
+    "error_cache": "Warnung: Cache konnte nicht gelesen werden ({e}); starte neu.",
+    "error_fetch": "Fehler beim Abrufen der {category}-Daten für {year}: {e}",
     "complete": "✅ Kalender generiert: {filename}",
     "total_events": "   Gesamtereignisse: {count}",
     "timezone": "   Zeitzone: {timezone}",
-    "including": "Nur einschließlich: {types}",
-    "excluding": "Ausschließend: {types}",
+    "including": "Nur {tags}",
+    "excluding": "Ausschließend {tags}",
     "progress": "  {year}: {count} Ereignisse bisher"
   }
 }
