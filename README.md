@@ -19,6 +19,7 @@ pip install icalendar
 python3 astral_calendar_gen.py
 python3 astral_calendar_gen.py --start_year 2025 --end_year 2099
 python3 astral_calendar_gen.py --timezone Europe/London
+python3 astral_calendar_gen.py --include equinox solstice
 ```
 
 | Flag | Default | Description |
@@ -26,10 +27,25 @@ python3 astral_calendar_gen.py --timezone Europe/London
 | `-s`, `--start_year` | current year | First year to include in the calendar |
 | `-e`, `--end_year` | current year + 10 | Last year to include in the calendar |
 | `-tz`, `--timezone` | `America/Los_Angeles` | Timezone used to determine the local date of each all-day event (e.g. `America/New_York`, `Europe/London`, `Australia/Sydney`) |
+| `--include` | Include everything | Only include specific event types (e.g., `--include solstice equinox`) |
+| `--exclude` | Exclude nothing | Exclude specific event types (e.g., `--exclude moon`) |
 
 The US Naval Observatory API supports years 1700–2100; requests outside that range won't return data.
 
 You can find a full list of valid timezone names in the IANA timezone database or by running `python3 -c "import zoneinfo; print(zoneinfo.available_timezones())"`
+
+Event types:
+
+* `moon`
+* `season` (includes all of the below)
+  * `solstice`
+  * `equinox`
+  * `perihelion`
+  * `aphelion`
+
+Filtering by types will also change the calendar name
+
+One semantic note: `--include solstice --exclude season` and `--include solstice` will produce identical results. The allow-list default-deny already excludes the other season types, so `--exclude season` is just redundant, not contradictory. That's intended.
 
 ## What's new
 
