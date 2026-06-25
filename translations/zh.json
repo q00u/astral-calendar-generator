@@ -1,0 +1,30 @@
+{
+  "event_names": {
+    "new_moon": "新月",
+    "first_quarter": "上弦月",
+    "full_moon": "满月",
+    "last_quarter": "下弦月",
+    "summer_solstice": "夏至",
+    "winter_solstice": "冬至",
+    "vernal_equinox": "春分",
+    "autumnal_equinox": "秋分",
+    "perihelion": "近日点",
+    "aphelion": "远日点"
+  },
+  "calendar": {
+    "name": "天文日历"
+  },
+  "messages": {
+    "generating": "正在生成ICS文件: 时区 {timezone}, 年份 {start}-{end}",
+    "processing": "正在处理 {year}...",
+    "skipping": "  跳过 {year}: 年份超出USNO API范围 ({min}-{max})",
+    "error_moon": "获取 {year} 的月相数据时出错",
+    "error_season": "获取 {year} 的季节事件数据时出错",
+    "complete": "✅ 日历生成完毕: {filename}",
+    "total_events": "   事件总数: {count}",
+    "timezone": "   时区: {timezone}",
+    "including": "仅包括: {types}",
+    "excluding": "排除: {types}",
+    "progress": "  {year}: 已有 {count} 个事件"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "event_names": {
+    "new_moon": "Luna Nuova",
+    "first_quarter": "Primo Quarto",
+    "full_moon": "Luna Piena",
+    "last_quarter": "Ultimo Quarto",
+    "summer_solstice": "Solstizio d'Estate",
+    "winter_solstice": "Solstizio d'Inverno",
+    "vernal_equinox": "Equinozio di Primavera",
+    "autumnal_equinox": "Equinozio d'Autunno",
+    "perihelion": "Perielio",
+    "aphelion": "Afelio"
+  },
+  "calendar": {
+    "name": "Calendario Astrale"
+  },
+  "messages": {
+    "generating": "Generazione ICS per il fuso orario: {timezone}, anni: {start}-{end}",
+    "processing": "Elaborazione {year}...",
+    "skipping": "  Salto {year}: Anno fuori dall'intervallo API USNO ({min}-{max})",
+    "error_moon": "Errore nel recupero dei dati delle fasi lunari per {year}",
+    "error_season": "Errore nel recupero dei dati degli eventi stagionali per {year}",
+    "complete": "✅ Calendario generato: {filename}",
+    "total_events": "   Totale eventi: {count}",
+    "timezone": "   Fuso orario: {timezone}",
+    "including": "Includendo solo: {types}",
+    "excluding": "Escludendo: {types}",
+    "progress": "  {year}: {count} eventi finora"
+  }
+}

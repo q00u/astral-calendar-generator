@@ -1,0 +1,30 @@
+{
+  "event_names": {
+    "new_moon": "Nouvelle Lune",
+    "first_quarter": "Premier Quartier",
+    "full_moon": "Pleine Lune",
+    "last_quarter": "Dernier Quartier",
+    "summer_solstice": "Solstice d'Été",
+    "winter_solstice": "Solstice d'Hiver",
+    "vernal_equinox": "Équinoxe de Printemps",
+    "autumnal_equinox": "Équinoxe d'Automne",
+    "perihelion": "Périhélie",
+    "aphelion": "Aphélie"
+  },
+  "calendar": {
+    "name": "Calendrier Astral"
+  },
+  "messages": {
+    "generating": "Génération du fichier ICS pour le fuseau horaire: {timezone}, années: {start}-{end}",
+    "processing": "Traitement de {year}...",
+    "skipping": "  Ignoré {year}: Année hors de la plage de l'API USNO ({min}-{max})",
+    "error_moon": "Erreur lors de la récupération des phases lunaires pour {year}",
+    "error_season": "Erreur lors de la récupération des événements saisonniers pour {year}",
+    "complete": "✅ Calendrier généré: {filename}",
+    "total_events": "   Total d'événements: {count}",
+    "timezone": "   Fuseau horaire: {timezone}",
+    "including": "Incluant uniquement: {types}",
+    "excluding": "Excluant: {types}",
+    "progress": "  {year}: {count} événements jusqu'à présent"
+  }
+}

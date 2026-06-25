@@ -29,6 +29,7 @@ python3 astral_calendar_gen.py --include equinox solstice
 | `-tz`, `--timezone` | `America/Los_Angeles` | Timezone used to determine the local date of each all-day event (e.g. `America/New_York`, `Europe/London`, `Australia/Sydney`) |
 | `--include` | Include everything | Only include specific event types (e.g., `--include solstice equinox`) |
 | `--exclude` | Exclude nothing | Exclude specific event types (e.g., `--exclude moon`) |
+| `--lang`, `--language` | `en` | Language for event names and messages |
 
 The US Naval Observatory API supports years 1700–2100; requests outside that range won't return data.
 
@@ -45,6 +46,8 @@ Event types:
 
 Filtering by types will also change the calendar name
 
+Supported language codes: `de`, `en`, `es`, `fr`, `it`, `ja`, `pt`, `zh`
+
 One semantic note: `--include solstice --exclude season` and `--include solstice` will produce identical results. The allow-list default-deny already excludes the other season types, so `--exclude season` is just redundant, not contradictory. That's intended.
 
 ## What's new
@@ -55,4 +58,7 @@ Additionally, the generated UIDs for each event should be consistent. So, you ca
 
 ## Wishlist
 
-* Add support for languages other than English (event names are currently English-only, regardless of the timezone/region selected).
+* Customize output filename
+* Download API response to local file, and re-use that
+* Add support for filtering by moon phase
+* Add support for additional languages

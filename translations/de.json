@@ -1,0 +1,30 @@
+{
+  "event_names": {
+    "new_moon": "Neumond",
+    "first_quarter": "Erstes Viertel",
+    "full_moon": "Vollmond",
+    "last_quarter": "Letztes Viertel",
+    "summer_solstice": "Sommersonnenwende",
+    "winter_solstice": "Wintersonnenwende",
+    "vernal_equinox": "Frühlings-Tagundnachtgleiche",
+    "autumnal_equinox": "Herbst-Tagundnachtgleiche",
+    "perihelion": "Perihel",
+    "aphelion": "Aphel"
+  },
+  "calendar": {
+    "name": "Astralkalender"
+  },
+  "messages": {
+    "generating": "Generiere ICS für Zeitzone: {timezone}, Jahre: {start}-{end}",
+    "processing": "Verarbeite {year}...",
+    "skipping": "  Überspringe {year}: Jahr außerhalb des USNO API-Bereichs ({min}-{max})",
+    "error_moon": "Fehler beim Abrufen der Mondphasendaten für {year}",
+    "error_season": "Fehler beim Abrufen der Jahreszeitendaten für {year}",
+    "complete": "✅ Kalender generiert: {filename}",
+    "total_events": "   Gesamtereignisse: {count}",
+    "timezone": "   Zeitzone: {timezone}",
+    "including": "Nur einschließlich: {types}",
+    "excluding": "Ausschließend: {types}",
+    "progress": "  {year}: {count} Ereignisse bisher"
+  }
+}

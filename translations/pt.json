@@ -1,0 +1,30 @@
+{
+  "event_names": {
+    "new_moon": "Lua Nova",
+    "first_quarter": "Quarto Crescente",
+    "full_moon": "Lua Cheia",
+    "last_quarter": "Quarto Minguante",
+    "summer_solstice": "Solstício de Verão",
+    "winter_solstice": "Solstício de Inverno",
+    "vernal_equinox": "Equinócio de Primavera",
+    "autumnal_equinox": "Equinócio de Outono",
+    "perihelion": "Periélio",
+    "aphelion": "Afélio"
+  },
+  "calendar": {
+    "name": "Calendário Astral"
+  },
+  "messages": {
+    "generating": "Gerando ICS para o fuso horário: {timezone}, anos: {start}-{end}",
+    "processing": "Processando {year}...",
+    "skipping": "  Ignorando {year}: Ano fora do intervalo da API USNO ({min}-{max})",
+    "error_moon": "Erro ao obter dados das fases lunares para {year}",
+    "error_season": "Erro ao obter dados de eventos sazonais para {year}",
+    "complete": "✅ Calendário gerado: {filename}",
+    "total_events": "   Total de eventos: {count}",
+    "timezone": "   Fuso horário: {timezone}",
+    "including": "Incluindo apenas: {types}",
+    "excluding": "Excluindo: {types}",
+    "progress": "  {year}: {count} eventos até agora"
+  }
+}

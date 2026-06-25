@@ -1,0 +1,30 @@
+{
+  "event_names": {
+    "new_moon": "新月",
+    "first_quarter": "上弦の月",
+    "full_moon": "満月",
+    "last_quarter": "下弦の月",
+    "summer_solstice": "夏至",
+    "winter_solstice": "冬至",
+    "vernal_equinox": "春分",
+    "autumnal_equinox": "秋分",
+    "perihelion": "近日点",
+    "aphelion": "遠日点"
+  },
+  "calendar": {
+    "name": "天文カレンダー"
+  },
+  "messages": {
+    "generating": "ICSを生成中: タイムゾーン {timezone}, 年 {start}-{end}",
+    "processing": "{year} を処理中...",
+    "skipping": "  {year} をスキップ: USNO API範囲外 ({min}-{max})",
+    "error_moon": "{year} の月相データの取得に失敗しました",
+    "error_season": "{year} の季節イベントデータの取得に失敗しました",
+    "complete": "✅ カレンダーを生成しました: {filename}",
+    "total_events": "   総イベント数: {count}",
+    "timezone": "   タイムゾーン: {timezone}",
+    "including": "次のみを含む: {types}",
+    "excluding": "次を除外: {types}",
+    "progress": "  {year}: 現在 {count} 件のイベント"
+  }
+}
