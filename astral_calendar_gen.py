@@ -11,8 +11,9 @@ from zoneinfo import ZoneInfo
 
 from icalendar import Calendar, Event
 
-OUTPUT_FILENAME = 'astral-calendar.ics'
+CACHE_FILENAME = 'usno_cache.json'
 MIN_YEAR, MAX_YEAR = 1700, 2100  # Years supported by US Naval Observatory API
+TRANSLATIONS_DIR = Path(__file__).parent / 'translations'
 
 # Event type constants
 EVENT_MOON = 'moon'
@@ -21,31 +22,66 @@ EVENT_SOLSTICE = 'solstice'
 EVENT_EQUINOX = 'equinox'
 EVENT_PERIHELION = 'perihelion'
 EVENT_APHELION = 'aphelion'
-SEASON_SUBTYPES = (EVENT_SOLSTICE, EVENT_EQUINOX, EVENT_PERIHELION, EVENT_APHELION)
+SEASON_SUBTYPES = (EVENT_SOLSTICE, EVENT_EQUINOX,
+                   EVENT_PERIHELION, EVENT_APHELION)
+ALL_TAGS = frozenset({EVENT_MOON, *SEASON_SUBTYPES})
+
+# Category shorthand -> concrete tags it expands to
+CATEGORY_EXPANSION = {
+    EVENT_MOON: {EVENT_MOON},
+    EVENT_SEASON: set(SEASON_SUBTYPES),
+}
+
+# Short, filename-safe codes for each tag
+TAG_ABBREV = {
+    EVENT_MOON: 'moon',
+    EVENT_SOLSTICE: 'sol',
+    EVENT_EQUINOX: 'equ',
+    EVENT_PERIHELION: 'peri',
+    EVENT_APHELION: 'aph',
+}
+
+# Human-readable labels for each tag (console + calendar name).
+# NOTE: deliberately English-only for now, regardless of --lang -- these
+# describe CLI filters, not calendar content.
+TAG_LABEL = {
+    EVENT_MOON: 'Moon',
+    EVENT_SOLSTICE: 'Solstice',
+    EVENT_EQUINOX: 'Equinox',
+    EVENT_PERIHELION: 'Perihelion',
+    EVENT_APHELION: 'Aphelion',
+}
+
+
+# ---------------------------------------------------------------------------
+# Translations
+# ---------------------------------------------------------------------------
 
 def load_translations(lang_code='en'):
-    """Load translations by layering language file over English base."""
-    translations_dir = Path(__file__).parent / 'translations'
-    
+    """Load translations by layering a language file over the English base."""
     # Always start with English as the base
-    en_file = translations_dir / 'en.json'
+    en_file = TRANSLATIONS_DIR / 'en.json'
     if not en_file.exists():
-        # Emergency fallback - hardcoded minimal English
-        return get_english_fallback()
-    
+        raise FileNotFoundError(
+            f"Required translations file not found: {en_file}. "
+            "Check that the translations/ directory was installed alongside the script."
+        )
+
     with open(en_file, 'r', encoding='utf-8') as f:
         translations = json.load(f)
-    
+
     # If we're not using English, overlay the language file
     if lang_code != 'en':
-        lang_file = translations_dir / f'{lang_code}.json'
+        lang_file = TRANSLATIONS_DIR / f'{lang_code}.json'
         if lang_file.exists():
             with open(lang_file, 'r', encoding='utf-8') as f:
-                lang_translations = json.load(f)
-                # Deep merge the translations
-                translations = deep_merge(translations, lang_translations)
-    
+                translations = deep_merge(translations, json.load(f))
+        else:
+            print(
+                f"No translation found for '{lang_code}'; falling back to English.")
+
     return translations
+
 
 def deep_merge(base, overlay):
     """Recursively merge overlay dict into base dict."""
@@ -57,164 +93,217 @@ def deep_merge(base, overlay):
             result[key] = value
     return result
 
-def get_english_fallback():
-    """Hardcoded English translations as a last resort."""
-    return {
-        'event_names': {
-            'new_moon': 'New Moon',
-            'first_quarter': 'First Quarter',
-            'full_moon': 'Full Moon',
-            'last_quarter': 'Last Quarter',
-            'summer_solstice': 'Summer Solstice',
-            'winter_solstice': 'Winter Solstice',
-            'vernal_equinox': 'Vernal Equinox',
-            'autumnal_equinox': 'Autumnal Equinox',
-            'perihelion': 'Perihelion',
-            'aphelion': 'Aphelion'
-        },
-        'emoji': {
-            'new_moon': '🌑',
-            'first_quarter': '🌓',
-            'full_moon': '🌕',
-            'last_quarter': '🌗',
-            'summer_solstice': '☀️',
-            'winter_solstice': '❄️',
-            'vernal_equinox': '🌱',
-            'autumnal_equinox': '🍂',
-            'perihelion': '🥵',
-            'aphelion': '🥶'
-        },
-        'calendar': {
-            'name': 'Astral Calendar'
-        },
-        'messages': {
-            'generating': 'Generating ICS for timezone: {timezone}, years: {start}-{end}',
-            'processing': 'Processing {year}...',
-            'skipping': '  Skipping {year}: Year out USNO API range ({min}-{max})',
-            'error_moon': 'Error fetching moon phase data for {year}',
-            'error_season': 'Error fetching seasonal event data for {year}',
-            'complete': '✅ Calendar generated: {filename}',
-            'total_events': 'Total events: {count}',
-            'including': 'Including only: {types}',
-            'excluding': 'Excluding: {types}',
-            'progress': '  {year}: {count} events so far'
-        }
-    }
 
-def get_event_name(event_type, key, translations):
+def get_event_name(key, translations):
     """Get translated event name with emoji prefix."""
     # Get the translated name
-    name = translations.get('event_names', {}).get(key, key.replace('_', ' ').title())
+    name = translations.get('event_names', {}).get(
+        key, key.replace('_', ' ').title())
     # Get the emoji
     emoji = translations.get('emoji', {}).get(key, '')
     # Return formatted name with emoji prefix
     return f"{emoji} {name}".strip()
 
-def moon_phase_with_prefix(phase_name, translations):
-    """Get translated moon phase name with emoji."""
+
+def moon_phase_name(phase_name, translations):
+    """Get translated moon phase name with emoji prefix."""
     key_map = {
         'New Moon': 'new_moon',
         'First Quarter': 'first_quarter',
         'Full Moon': 'full_moon',
-        'Last Quarter': 'last_quarter'
+        'Last Quarter': 'last_quarter',
     }
     key = key_map.get(phase_name)
-    if key:
-        return get_event_name('moon', key, translations)
-    return phase_name
+    return get_event_name(key, translations) if key else phase_name
+
 
 def seasonal_event_name(phenom, month, translations):
-    """Get translated seasonal event name with emoji."""
+    """Get translated seasonal event name with emoji prefix."""
+    if phenom in ('Perihelion', 'Aphelion'):
+        return get_event_name(phenom.lower(), translations)
     key_map = {
         ('Solstice', 6): 'summer_solstice',
         ('Solstice', 12): 'winter_solstice',
         ('Equinox', 3): 'vernal_equinox',
         ('Equinox', 9): 'autumnal_equinox',
-        ('Perihelion', None): 'perihelion',
-        ('Aphelion', None): 'aphelion'
     }
     key = key_map.get((phenom, month))
-    if key:
-        return get_event_name('season', key, translations)
-    return phenom
+    return get_event_name(key, translations) if key else phenom
 
-def should_include_event(category, subtype, include_types, exclude_types):
-    """Decide whether an event should be included. The most specific
-    applicable tag wins — e.g. an explicit '--include solstice' overrides
-    a broader '--exclude season', and vice versa."""
-    tags = [t for t in (subtype, category) if t]  # specific first, then category
-    for tag in tags:
-        if exclude_types and tag in exclude_types:
-            return False
-        if include_types and tag in include_types:
-            return True
-    return not include_types  # include_types is an allowlist: no match -> deny
 
-def category_might_be_included(category, subtypes, include_types, exclude_types):
-    """Cheap check used to skip the network call entirely when nothing in
-    this category could possibly pass the current filters."""
-    candidates = list(subtypes) + [None]
-    return any(should_include_event(category, s, include_types, exclude_types) for s in candidates)
+# ---------------------------------------------------------------------------
+# Include/exclude filtering -- resolved once, up front. Exclude always wins
+# over include for any tag the two have in common (see README for examples).
+# ---------------------------------------------------------------------------
 
-def get_events_for_year(year, translations, include_types=None, exclude_types=None):
-    """Fetch moon phases and seasonal events from US Naval Observatory API."""
-    messages = translations.get('messages', {})
+def _expand(types):
+    """Expand category shorthands ('moon', 'season') into concrete tags."""
+    if not types:
+        return set()
+    expanded = set()
+    for t in types:
+        expanded |= CATEGORY_EXPANSION.get(t, {t})
+    return expanded
+
+
+def resolve_included_tags(include_types, exclude_types):
+    """Resolve the final set of included tags after applying include/exclude filters."""
+    included = _expand(include_types) if include_types else set(ALL_TAGS)
+    return included - _expand(exclude_types)
+
+
+def describe_tags(tags):
+    """Human-readable description of a tag set, e.g. 'Equinox, Solstice'."""
+    return ', '.join(sorted(TAG_LABEL[t] for t in tags))
+
+
+def describe_filters(messages, included_tags):
+    """Short summary of what's included, stating whichever side (included
+    vs. excluded) is more concise -- or None if nothing is filtered."""
+    if included_tags == ALL_TAGS:
+        return None
+    missing = ALL_TAGS - included_tags
+    if not included_tags:
+        return 'NOTHING SELECTED'
+    if len(included_tags) <= len(missing):
+        return messages.get(
+            'including', 'Only {tags}'
+        ).format(tags=describe_tags(included_tags))
+    return messages.get(
+        'excluding', 'Excluding {tags}'
+    ).format(tags=describe_tags(missing))
+
+
+# ---------------------------------------------------------------------------
+# Output filename
+# ---------------------------------------------------------------------------
+
+def build_default_filename(start_year, end_year, timezone_str, included_tags):
+    """Build a default output filename based on years, timezone, and filters."""
+    year_part = str(
+        start_year) if start_year == end_year else f'{start_year}-{end_year}'
+    tz_part = timezone_str.rsplit('/', 1)[-1]
+
+    missing_tags = ALL_TAGS - included_tags
+    if included_tags == ALL_TAGS:
+        filter_part = ''
+    elif len(included_tags) <= len(missing_tags):
+        filter_part = '_only-' + \
+            '-'.join(sorted(TAG_ABBREV[t] for t in included_tags))
+    else:
+        filter_part = '_no-' + \
+            '-'.join(sorted(TAG_ABBREV[t] for t in missing_tags))
+
+    return f'astral-calendar_{year_part}_{tz_part}{filter_part}.ics'
+
+
+# ---------------------------------------------------------------------------
+# Local cache -- load/merge/save, never wholesale-replace
+# ---------------------------------------------------------------------------
+
+def load_cache(translations, path=CACHE_FILENAME):
+    """Load cached moon/season data from disk, or return empty dict if not found."""
+    cache_path = Path(path)
+    if not cache_path.exists():
+        return {'moon': {}, 'season': {}}
+    try:
+        with open(cache_path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, OSError) as e:
+        print(translations.get('messages', {}).get(
+            'error_cache', "Warning: couldn't read cache ({e}); starting fresh."
+        ).format(e=e))
+        return {'moon': {}, 'season': {}}
+    data.setdefault('moon', {})
+    data.setdefault('season', {})
+    return data
+
+
+def save_cache(cache, path=CACHE_FILENAME):
+    """Write atomically so an interrupted run can't corrupt the cache file."""
+    cache_path = Path(path)
+    tmp_path = cache_path.with_suffix('.tmp')
+    with open(tmp_path, 'w', encoding='utf-8') as f:
+        json.dump(cache, f)
+    tmp_path.replace(cache_path)
+
+
+def fetch_with_cache(translations, category, year, url, cache, refresh_cache):
+    """Fetch data from the USNO API, using cache if available and not refreshing."""
+    year_key = str(year)
+    if not refresh_cache and year_key in cache[category]:
+        return cache[category][year_key]
+    try:
+        api_data = json.loads(urlopen(url).read())
+    except (URLError, HTTPError, json.JSONDecodeError) as e:
+        raise RuntimeError(
+            translations.get('messages', {}).get(
+                'error_fetch', "Failed to fetch {category} data for {year}: {e}"
+            ).format(category=category, year=year, e=e))
+    cache[category][year_key] = api_data
+    return api_data
+
+
+# ---------------------------------------------------------------------------
+# Event fetching
+# ---------------------------------------------------------------------------
+
+def get_events_for_year(year, translations, included_tags, cache, refresh_cache):
+    """Yield moon phases and seasonal events for a year, from cache or API."""
     if not (MIN_YEAR <= year <= MAX_YEAR):
-        print(messages.get('skipping', "Skipping {year}: Year out of USNO API range ({min}-{max})").format(
-            year=year,
-            min=MIN_YEAR,
-            max=MAX_YEAR
-        ))
+        print(translations.get('messages', {}).get(
+            'skipping', '  Skipping {year}: Year out of USNO API range ({min}-{max})'
+        ).format(year=year, min=MIN_YEAR, max=MAX_YEAR))
         return
 
     # Moon phases
-    if category_might_be_included(EVENT_MOON, (), include_types, exclude_types):
+    if included_tags & {EVENT_MOON}:
         url = f"https://aa.usno.navy.mil/api/moon/phases/year?year={year}"
-        try:
-            jsonstr = urlopen(url).read()
-            api_data = json.loads(jsonstr)
-        except (URLError, HTTPError, json.JSONDecodeError) as e:
-            raise RuntimeError(messages.get('error_moon', "Failed to fetch moon phase data for {year}: {e}").format(year=year, e=e)) from e
-
+        api_data = fetch_with_cache(translations, 'moon', year, url, cache, refresh_cache)
         for phase in api_data["phasedata"]:
             hour, minute = phase["time"].split(":")
-            dt = datetime(phase["year"], phase["month"], phase["day"], int(hour), int(minute), tzinfo=UTC)
-            event_name = moon_phase_with_prefix(phase["phase"], translations)
-            yield {"name": event_name, "dt": dt, "type": EVENT_MOON}
+            dt = datetime(phase["year"], phase["month"],
+                          phase["day"], int(hour), int(minute), tzinfo=UTC)
+            yield {"name": moon_phase_name(phase["phase"], translations), "dt": dt}
 
     # Seasonal events
-    if category_might_be_included(EVENT_SEASON, SEASON_SUBTYPES, include_types, exclude_types):
+    if included_tags & set(SEASON_SUBTYPES):
         url = f"https://aa.usno.navy.mil/api/seasons?year={year}"
-        try:
-            jsonstr = urlopen(url).read()
-            api_data = json.loads(jsonstr)
-        except (URLError, HTTPError, json.JSONDecodeError) as e:
-            raise RuntimeError(messages.get('error_season', "Failed to fetch seasonal event data for {year}: {e}").format(year=year, e=e)) from e
-
+        api_data = fetch_with_cache(translations, 'season', year, url, cache, refresh_cache)
         for event in api_data["data"]:
-            subtype = event["phenom"].lower()
-            if not should_include_event(EVENT_SEASON, subtype, include_types, exclude_types):
+            if event["phenom"].lower() not in included_tags:
                 continue
             hour, minute = event["time"].split(":")
-            dt = datetime(event["year"], event["month"], event["day"], int(hour), int(minute), tzinfo=UTC)
-            event_name = seasonal_event_name(event["phenom"], event["month"], translations)
-            yield {"name": event_name, "dt": dt, "type": EVENT_SEASON}
+            dt = datetime(event["year"], event["month"],
+                          event["day"], int(hour), int(minute), tzinfo=UTC)
+            yield {"name": seasonal_event_name(event["phenom"], event["month"], translations), "dt": dt}
 
-def generate(start_year, end_year, timezone_str, include_types=None, exclude_types=None, language='en'):
-    """Generate the .ics calendar file for the specified years and timezone."""
+
+# ---------------------------------------------------------------------------
+# Calendar generation
+# ---------------------------------------------------------------------------
+
+def generate(start_year, end_year, timezone_str, include_types=None, exclude_types=None,
+             language='en', output_filename=None, refresh_cache=False):
+    """Generate an iCalendar (.ics) file for astronomical events."""
     # Load translations
     translations = load_translations(language)
     messages = translations.get('messages', {})
 
+    included_tags = resolve_included_tags(include_types, exclude_types)
+    if not included_tags:
+        raise SystemExit(
+            "No event types selected -- --include/--exclude filters cancel each other out.")
+
+    output_filename = output_filename or build_default_filename(
+        start_year, end_year, timezone_str, included_tags)
+
     print(messages.get('generating', "Generating ICS for timezone: {timezone}, years: {start}-{end}").format(
-        timezone=timezone_str,
-        start=start_year,
-        end=end_year
+        timezone=timezone_str, start=start_year, end=end_year
     ))
-    if include_types:
-        print(messages.get('including', "Including only: {types}").format(types=', '.join(include_types)))
-    if exclude_types:
-        print(messages.get('excluding', "Excluding: {types}").format(types=', '.join(exclude_types)))
+    filter_desc = describe_filters(messages, included_tags)
+    if filter_desc:
+        print(messages.get('event_types', "Event types: {filter_desc}").format(filter_desc=filter_desc))
 
     # Create main calendar
     cal = Calendar()
@@ -222,102 +311,111 @@ def generate(start_year, end_year, timezone_str, include_types=None, exclude_typ
     cal.add('prodid', f'-//Astral Calendar Generator//{lang_code}')
     cal.add('version', '2.0')
     cal.add('calscale', 'GREGORIAN')
-    
-    # Build calendar name based on filters
-    cal_name = translations.get('calendar', {}).get('name', f'Astral Calendar ({timezone_str})')
-    if include_types:
-        cal_name += f" — {', '.join(include_types)}"
+
+    # Build calendar name based on timezone and filters
+    base_name = translations.get('calendar', {}).get('name', 'Astral Calendar')
+    cal_name = f"{base_name} ({timezone_str})"
+    if filter_desc:
+        cal_name += f" -- {filter_desc}"
     cal.add('x-wr-calname', cal_name)
     cal.add('x-wr-timezone', timezone_str)
-    
-    # Get timezone info
+
+    # Get timezone information
     tz_info = ZoneInfo(timezone_str)
-    
+
+    # Load cached data (moon phases and seasonal events) to avoid unnecessary API calls
+    cache = load_cache(translations)
+
     # Track events for UID generation
     event_count = 0
     dtstamp = datetime.now(UTC)
-    
+
     # Generate events for each year
     for year in range(start_year, end_year + 1):
-        print(messages.get('processing', "Processing {year}...").format(year=year))
-        
-        for event in get_events_for_year(year, translations, include_types, exclude_types):
+        print(messages.get('processing',
+              "Processing {year}...").format(year=year))
+
+        for event in get_events_for_year(year, translations, included_tags, cache, refresh_cache):
             # Convert UTC to target timezone
             local_dt = event["dt"].astimezone(tz_info)
             event_date = local_dt.date()
-            
+
             # Create event
             ical_event = Event()
             ical_event.add('dtstamp', dtstamp)
             ical_event.add('summary', event["name"])
+
             # Keep consistent UID generation using a hash of the event name and date
             uid_source = f'{event["name"]}-{event_date.isoformat()}'
             uid_hash = hashlib.sha1(uid_source.encode()).hexdigest()[:16]
             ical_event.add('uid', f'{uid_hash}@astral-calendar')
             ical_event.add('dtstart', event_date, parameters={'value': 'DATE'})
             ical_event.add('transp', 'TRANSPARENT')
-            
+
             cal.add_component(ical_event)
             event_count += 1
-        
-        print(messages.get('progress', "  {year}: {count} events so far").format(year=year, count=event_count))
-    
+
+        print(messages.get('progress', "  {year}: {count} events so far").format(
+            year=year, count=event_count))
+
+    # Save the updated cache to disk
+    save_cache(cache)
+
     # Write the calendar file
-    with open(OUTPUT_FILENAME, 'wb') as ics:
+    with open(output_filename, 'wb') as ics:
         ics.write(cal.to_ical())
-    
-    print(messages.get('complete', "✅ Calendar generated: {filename}").format(filename=OUTPUT_FILENAME))
-    print(messages.get('total_events', "   Total events: {count}").format(count=event_count))
-    print(messages.get('excluding', "   Timezone: {timezone}").format(timezone=timezone_str))
+
+    print(messages.get('complete', "Calendar generated: {filename}").format(
+        filename=output_filename))
+    print(messages.get('total_events',
+          "   Total events: {count}").format(count=event_count))
+    print(messages.get('timezone', "   Timezone: {timezone}").format(
+        timezone=timezone_str))
+
+    return output_filename
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
 
 def main():
+    """Command-line interface for generating astronomical event calendars."""
     parser = argparse.ArgumentParser(
         prog='astral_calendar_gen.py',
         description='Generate iCalendar .ics file for astronomical events'
     )
-    parser.add_argument(
-        '-s', '--start_year', 
-        type=int, 
-        default=datetime.now().year,
-        help='First year to include in calendar (default: current year)'
-    )
-    parser.add_argument(
-        '-e', '--end_year', 
-        type=int, 
-        default=datetime.now().year+10,
-        help='Last year to include in calendar (default: current year + 10)'
-    )
-    parser.add_argument(
-        '-tz', '--timezone', 
-        default='America/Los_Angeles',
-        help='Timezone for all-day events (e.g., America/New_York, Europe/London, Australia/Sydney)'
-    )
-    parser.add_argument(
-        '--include',
-        nargs='+',
-        choices=['moon', 'season', 'solstice', 'equinox', 'perihelion', 'aphelion'],
-        help='Only include specific event types (e.g., --include solstice equinox)'
-    )
-    parser.add_argument(
-        '--exclude',
-        nargs='+',
-        choices=['moon', 'season', 'solstice', 'equinox', 'perihelion', 'aphelion'],
-        help='Exclude specific event types (e.g., --exclude moon)'
-    )
-    parser.add_argument(
-        '--lang', '--language',
-        default='en',
-        help='Language for event names and messages (e.g., en, es, fr, de, ja, zh, pt, it)'
-    )
-    
+    parser.add_argument('-s', '--start_year', type=int, default=datetime.now().year,
+                        help='First year to include in calendar (default: current year)')
+    parser.add_argument('-e', '--end_year', type=int, default=datetime.now().year + 10,
+                        help='Last year to include in calendar (default: current year + 10)')
+    parser.add_argument('-tz', '--timezone', default='America/Los_Angeles',
+                        help='Timezone for all-day events (e.g., America/New_York, Europe/London, Australia/Sydney)')
+    parser.add_argument('--include', nargs='+',
+                        choices=['moon', 'season', 'solstice',
+                                 'equinox', 'perihelion', 'aphelion'],
+                        help='Only include specific event types (e.g., --include solstice equinox)')
+    parser.add_argument('--exclude', nargs='+',
+                        choices=['moon', 'season', 'solstice',
+                                 'equinox', 'perihelion', 'aphelion'],
+                        help='Exclude specific event types (e.g., --exclude moon). '
+                        'Exclude always wins over include for overlapping types.')
+    parser.add_argument('--lang', '--language', dest='language', default='en',
+                        help='Language for event names and messages (e.g., en, es, fr, de, ja, zh, pt, it)')
+    parser.add_argument('-o', '--output',
+                        help='Output filename (default: derived from years, timezone, and filters)')
+    parser.add_argument('--refresh-cache', action='store_true',
+                        help='Force re-fetching from the API instead of using cached data')
+
     args = parser.parse_args()
-    
-    # Validate that we don't have conflicting include/exclude
-    if args.include and args.exclude:
-        if set(args.include) & set(args.exclude):
-            parser.error("Cannot include and exclude the same event type")
-    
-    generate(args.start_year, args.end_year, args.timezone, args.include, args.exclude, args.language)
+
+    # Validate that we don't have conflicting include/exclude filters
+    if args.include and args.exclude and set(args.include) & set(args.exclude):
+        parser.error("Cannot include and exclude the same event type")
+
+    generate(args.start_year, args.end_year, args.timezone, args.include, args.exclude,
+             args.language, args.output, args.refresh_cache)
+
 
 if __name__ == '__main__':
     main()
