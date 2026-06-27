@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo, available_timezones
 
 from icalendar import Calendar, Event
 
-VERSION = '1.3.1'
+VERSION = '2.0.0'
 
 CACHE_FILENAME = 'usno_cache.json'
 MIN_YEAR, MAX_YEAR = 1700, 2100  # Years supported by US Naval Observatory API
