@@ -50,7 +50,7 @@ python3 astral_calendar_gen.py --quiet
 | `-o`, `--output` | Derived from arguments | Output filename |
 | `-q`, `--quiet` | n/a | Suppress routine progress output (warnings and errors still print). Useful for cron/scheduled runs. |
 
-The US Naval Observatory API supports years 1700–2100. Years outside that range are skipped individually with a notice rather than failing the whole run — so a request like `--start_year 1690 --end_year 1710` still produces a calendar for 1700–1710.
+The US Naval Observatory API supports years 1700–2100. Years outside that range are skipped individually with a notice rather than failing the whole run - so a request like `--start_year 1690 --end_year 1710` still produces a calendar for 1700–1710.
 
 ### Cache flags
 
@@ -66,10 +66,10 @@ The script caches API responses from the US Naval Observatory to avoid unnecessa
 * The cache is automatically used if it exists
 * By default it's stored gzip-compressed as `usno_cache.json.gz`; pass `--no-compress-cache` to store it as plain JSON (`usno_cache.json`) instead
 * Use `--cache-path` to store the cache somewhere other than the default location
-* Use `--cache-readonly` if the cache location isn't writable (e.g. a shared or read-only location) — the cache will still be read if present, just never written
+* Use `--cache-readonly` if the cache location isn't writable (e.g. a shared or read-only location) - the cache will still be read if present, just never written
 * Use `--refresh-cache` to force a fresh fetch from the API for the years in this run
 * The cache file is safe to delete if you want to start fresh
-* If you switch between compressed and uncompressed across runs against the same `--cache-path`, both forms are read and merged automatically, and only one canonical file is kept after each save — so toggling the flag never loses previously cached years
+* If you switch between compressed and uncompressed across runs against the same `--cache-path`, both forms are read and merged automatically, and only one canonical file is kept after each save - so toggling the flag never loses previously cached years
 
 ### Discovery flags
 
@@ -80,7 +80,7 @@ The script caches API responses from the US Naval Observatory to avoid unnecessa
 | `--search-timezones` | Case-insensitive substring search of IANA timezone names, then exit (e.g. `--search-timezones america`) |
 | `--detected` | Show the timezone and language that would be used by default, then exit |
 
-Each of these prints its info and exits immediately, without generating a calendar — they take precedence over every flag above. If you combine one with calendar-building flags in the same command (e.g. `astral_calendar_gen.py --detected -tz Europe/London`), you'll see a one-line notice naming which flags were ignored, then the program exits. If more than one discovery flag is given at once, they're displayed in this order: `--search-timezones`, then `--list`, then `--detected`, then `--version`.
+Each of these prints its info and exits immediately, without generating a calendar - they take precedence over every flag above. If you combine one with calendar-building flags in the same command (e.g. `astral_calendar_gen.py --detected -tz Europe/London`), you'll see a one-line notice naming which flags were ignored, then the program exits. If more than one discovery flag is given at once, they're displayed in this order: `--search-timezones`, then `--list`, then `--detected`, then `--version`.
 
 ## Event types
 
@@ -100,7 +100,7 @@ Note: Filtering by types will also change the calendar name to reflect the selec
 ## Filter examples
 
 ```sh
-# Only solstices and equinoxes — skip moon phases and apsides
+# Only solstices and equinoxes - skip moon phases and apsides
 python3 astral_calendar_gen.py --include solstice equinox
 
 # Everything except moon phases
@@ -109,7 +109,7 @@ python3 astral_calendar_gen.py --exclude moon
 # All seasonal events, but skip perihelion/aphelion
 python3 astral_calendar_gen.py --include season --exclude perihelion aphelion
 
-# Conflicting filters — exclude always wins, so this produces an EMPTY calendar
+# Conflicting filters - exclude always wins, so this produces an EMPTY calendar
 python3 astral_calendar_gen.py --include solstice --exclude season
 ```
 
@@ -170,6 +170,17 @@ UIDs are now generated consistently based on event name and date, so re-importin
 * **Quiet mode**: `--quiet` suppresses routine progress output for cron/scheduled runs, while still surfacing warnings and errors
 * **Discovery flags**: `--version`, `--list`, `--search-timezones`, and `--detected` let you inspect what the script supports, and what it would use by default, without leaving the command line or generating a calendar
 * **No templates required**: The script now builds the `.ics` file directly with the `icalendar` library
+
+## Development
+
+Install test dependencies and run the test suite:
+
+```sh
+pip install pytest
+pytest
+```
+
+The suite (in `tests/`) covers include/exclude filter resolution, output filename generation, translation loading, cache load/save (including the format-switching behavior described above), and end-to-end calendar generation with the network mocked out - nothing in the suite makes real API calls. It uses small, hand-crafted fixture data rather than a full year-range cache, so it stays fast and each test's expected output is easy to check by reading the test itself.
 
 ## Wishlist
 
