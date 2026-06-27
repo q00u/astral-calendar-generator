@@ -88,7 +88,7 @@ def load_translations(lang_code='en'):
                 translations = deep_merge(translations, json.load(f))
         else:
             supported = get_supported_languages()
-            print(f"Warning: No translation found for '{lang_code}'.")
+            print(f"  \u26a0\ufe0f  Warning: No translation found for '{lang_code}'.")
             print(f"  Available: {', '.join(sorted(supported))}.")
             print("Falling back to English.")
             lang_code = 'en'  # keep the resolved code in sync with what was actually loaded
@@ -247,7 +247,7 @@ def load_cache(messages, path=CACHE_FILENAME):
             data['season'].update(loaded.get('season', {}))
         except (json.JSONDecodeError, OSError) as e:
             print(messages.get(
-                'error_cache', "Warning: couldn't read {path} ({e}); skipping."
+                'error_cache', "  \u26a0\ufe0f  Warning: couldn't read {path} ({e}); skipping."
             ).format(path=candidate, e=e))
 
     return data

@@ -41,7 +41,7 @@
     "event_types": "Event types: {filter_desc}",
     "processing": "Processing {year}...",
     "skipping": "  Skipping {year}: Year out USNO API range ({min}-{max})",
-    "error_cache": "Warning: couldn't read cache ({e}); starting fresh.",
+    "error_cache": "  ⚠️  Warning: couldn't read cache ({e}); starting fresh.",
     "retrying": "  ⚠️  Attempt {attempt}/{max} failed. Retrying in {delay}s...",
     "error_fetch": "Failed to fetch {category} data for {year}: {e}",
     "error_processing": "  ⚠️  Error processing {year}: {e}",
