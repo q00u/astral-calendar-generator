@@ -602,7 +602,7 @@ def main():
     args = parser.parse_args()
 
     # Load translations
-    translations, language = load_translations(language)
+    translations, language = load_translations(args.language)
     args.language = language  # Update args with resolved language code
     messages = translations.get('messages', {})
 
@@ -637,41 +637,61 @@ def main():
         def _flag_was_given(flag):
             # Catches both `--flag value` and `--flag=value` forms.
             return any(tok == flag or tok.startswith(flag + '=') for tok in sys.argv[1:])
+        
+        include_gap = False
 
         ignored = [flag for flag in generation_flags if _flag_was_given(flag)]
         if ignored:
             print(messages.get("ignoring_generation_flags", "Ignoring {ignored_flages} since a discovery flag was given.").format(
                 ignored_flages=', '.join(ignored)))
+            include_gap = True
 
         if args.search_timezones is not None:
             pattern = args.search_timezones.lower()
             matches = sorted(tz for tz in available_timezones()
                              if pattern in tz.lower())
+            if include_gap:
+                print()
+
             if matches:
                 for tz in matches:
                     print(f"  {tz}")
             else:
                 print(messages.get("no_timezones_matching", "No timezones matching '{args_search_timezones}'.").format(
                     args_search_timezones=args.search_timezones))
+                
+            include_gap = True
 
         if args.list:
+
             if 'languages' in args.list:
+                if include_gap:
+                    print()
                 print(messages.get("supported_languages", "Supported languages:"))
                 for lang in sorted(get_supported_languages()):
                     print(f"  {lang}")
+                include_gap = True
             if 'categories' in args.list:
+                if include_gap:
+                    print()
                 print(messages.get("available_categories",
                       "Available event categories and their expansions:"))
                 for category, expansions in sorted(get_supported_categories().items()):
                     print(f"  {category}: {', '.join(sorted(expansions))}")
+                include_gap = True
 
         if args.detected:
+            if include_gap:
+                print()
             print(messages.get("detected_timezone", "Detected timezone: {system_timezone}").format(
                 system_timezone=get_system_timezone()))
             print(messages.get("detected_language", "Detected language: {system_language}").format(
                 system_language=get_system_language()))
+            include_gap = True
 
         if args.version:
+            if include_gap:
+                print()
             print(messages.get(
                 "version", "Astral Calendar Generator version {VERSION}").format(VERSION=VERSION))
 
