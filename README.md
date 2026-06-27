@@ -7,10 +7,10 @@ Inspired by [https://github.com/PanderMusubi/lunar-phase-calendar](https://githu
 ## Requirements
 
 * Python 3.11 or later (uses the `datetime.UTC` constant)
-* The icalendar package:
+* Install dependencies:
 
 ```sh
-pip install icalendar
+pip install -r requirements.txt
 ```
 
 ## Usage
@@ -176,7 +176,7 @@ UIDs are now generated consistently based on event name and date, so re-importin
 Install test dependencies and run the test suite:
 
 ```sh
-pip install pytest
+pip install -r requirements-dev.txt
 pytest
 ```
 
