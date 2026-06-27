@@ -7,6 +7,7 @@ import json
 import locale
 import os
 import socket
+import sys
 import time
 from datetime import UTC, datetime  # Requires Python 3.11+
 from pathlib import Path
@@ -86,8 +87,10 @@ def load_translations(lang_code='en'):
             with open(lang_file, 'r', encoding='utf-8') as f:
                 translations = deep_merge(translations, json.load(f))
         else:
-            print(
-                f"No translation found for '{lang_code}'; falling back to English.")
+            supported = get_supported_languages()
+            print(f"Warning: No translation found for '{lang_code}'.")
+            print(f"  Available: {', '.join(sorted(supported))}.")
+            print("Falling back to English.")
             lang_code = 'en'  # keep the resolved code in sync with what was actually loaded
 
     return translations, lang_code
@@ -184,19 +187,9 @@ def describe_filters(messages, included_tags):
     ).format(tags=describe_tags(missing))
 
 
-def get_supported_event_types():
-    """Return the leaf-level event types that actually appear in the calendar."""
-    return set(ALL_TAGS)
-
-
 def get_supported_categories():
     """Return category shorthands ('moon', 'season') and what they expand to."""
     return CATEGORY_EXPANSION
-
-
-def get_supported_filters():
-    """Return everything valid for --include/--exclude: leaf tags plus category shorthands."""
-    return set(ALL_TAGS) | set(CATEGORY_EXPANSION.keys())
 
 
 # ---------------------------------------------------------------------------
@@ -227,7 +220,7 @@ def build_default_filename(start_year, end_year, timezone_str, included_tags, la
 # Local cache -- load/merge/save, never wholesale-replace
 # ---------------------------------------------------------------------------
 
-def load_cache(translations, path=CACHE_FILENAME):
+def load_cache(messages, path=CACHE_FILENAME):
     """Load cached moon/season data from disk, or return empty dict if not found.
     If both a compressed and a plain cache file exist (e.g. after switching
     --no-compress-cache between runs), merge both rather than only reading
@@ -235,10 +228,11 @@ def load_cache(translations, path=CACHE_FILENAME):
     only present there get silently dropped on the next save."""
     cache_path = Path(path)
     compressed_path = cache_path.with_suffix('.json.gz')
-    messages = translations.get('messages', {})
     data = {'moon': {}, 'season': {}}
 
-    # Check both possible locations and merge whatever's found, compressed first
+    # Check both possible locations and merge whatever's found, compressed first.
+    # NOTE: these read failures always print, regardless of --quiet -- a
+    # corrupted cache is a real problem worth knowing about even in cron mode.
     sources = [
         (compressed_path, lambda p: gzip.open(p, 'rt', encoding='utf-8')),
         (cache_path, lambda p: open(p, 'r', encoding='utf-8')),
@@ -282,7 +276,7 @@ def save_cache(cache, path=CACHE_FILENAME, compress=True):
         other.unlink()
 
 
-def fetch_with_cache(translations, category, year, url, cache, refresh_cache, max_retries=5, retry_delay=5):
+def fetch_with_cache(messages, category, year, url, cache, refresh_cache, max_retries=5, retry_delay=5):
     """Fetch data from the USNO API, using cache if available and not refreshing."""
     year_key = str(year)
     if not refresh_cache and year_key in cache[category]:
@@ -299,27 +293,31 @@ def fetch_with_cache(translations, category, year, url, cache, refresh_cache, ma
         except (URLError, HTTPError, json.JSONDecodeError, socket.timeout) as e:
             if attempt < max_retries - 1:
                 delay = retry_delay * (attempt + 1)  # linear backoff
-                print(translations.get('messages', {}).get(
+                # Retry warnings always print, regardless of --quiet.
+                print(messages.get(
                     'retrying', "  \u26a0\ufe0f  Attempt {attempt}/{max} failed. Retrying in {delay}s..."
                 ).format(attempt=attempt + 1, max=max_retries, delay=delay))
                 time.sleep(delay)
             else:
                 raise RuntimeError(
-                    translations.get('messages', {}).get(
-                        'error_fetch', "Failed to fetch {category} data for {year}: {e}"
-                    ).format(category=category, year=year, e=e))
+                    messages.get(
+                        'error_fetch', "Failed to fetch {category} data for {year}: {e}")
+                    .format(category=category, year=year, e=e))
 
 
 # ---------------------------------------------------------------------------
 # Event fetching
 # ---------------------------------------------------------------------------
 
-def get_events_for_year(year, translations, included_tags, cache, refresh_cache):
+def get_events_for_year(year, translations, included_tags, cache, refresh_cache, quiet=False):
     """Yield moon phases and seasonal events for a year, from cache or API."""
+    messages = translations.get('messages', {})
     if not (MIN_YEAR <= year <= MAX_YEAR):
-        print(translations.get('messages', {}).get(
-            'skipping', '  Skipping {year}: Year out of USNO API range ({min}-{max})'
-        ).format(year=year, min=MIN_YEAR, max=MAX_YEAR))
+        # Routine/expected outcome (not a warning) -- suppressed under --quiet.
+        if not quiet:
+            print(messages.get(
+                'skipping', '  Skipping {year}: Year out of USNO API range ({min}-{max})'
+            ).format(year=year, min=MIN_YEAR, max=MAX_YEAR))
         return
 
     try:
@@ -327,7 +325,7 @@ def get_events_for_year(year, translations, included_tags, cache, refresh_cache)
         if included_tags & {EVENT_MOON}:
             url = f"https://aa.usno.navy.mil/api/moon/phases/year?year={year}"
             api_data = fetch_with_cache(
-                translations, 'moon', year, url, cache, refresh_cache)
+                messages, 'moon', year, url, cache, refresh_cache)
             for phase in api_data["phasedata"]:
                 hour, minute = phase["time"].split(":")
                 dt = datetime(phase["year"], phase["month"],
@@ -338,7 +336,7 @@ def get_events_for_year(year, translations, included_tags, cache, refresh_cache)
         if included_tags & set(SEASON_SUBTYPES):
             url = f"https://aa.usno.navy.mil/api/seasons?year={year}"
             api_data = fetch_with_cache(
-                translations, 'season', year, url, cache, refresh_cache)
+                messages, 'season', year, url, cache, refresh_cache)
             for event in api_data["data"]:
                 if event["phenom"].lower() not in included_tags:
                     continue
@@ -347,9 +345,11 @@ def get_events_for_year(year, translations, included_tags, cache, refresh_cache)
                               event["day"], int(hour), int(minute), tzinfo=UTC)
                 yield {"name": seasonal_event_name(event["phenom"], event["month"], translations), "dt": dt}
     except RuntimeError as e:
-        # TODO: Add these messages to the translations file
-        print(f'  \u26a0\ufe0f  Error processing {year}: {e}')
-        print(f'  \u26a0\ufe0f  Skipping {year} due to error.')
+        # A real problem -- always printed, regardless of --quiet.
+        print(messages.get("error_processing",
+              "  \u26a0\ufe0f  Error processing {year}: {e}").format(year=year, e=e))
+        print(messages.get("skipping_error",
+              "  \u26a0\ufe0f  Skipping {year} due to error.").format(year=year))
         return
 
 
@@ -357,11 +357,9 @@ def get_events_for_year(year, translations, included_tags, cache, refresh_cache)
 # Calendar generation
 # ---------------------------------------------------------------------------
 
-def generate(start_year, end_year, timezone_str, cache_path, compress_cache=True, include_types=None, exclude_types=None,
-             language='en', output_filename=None, refresh_cache=False):
+def generate(start_year, end_year, timezone_str, cache_path, translations, language='en', compress_cache=True, include_types=None, exclude_types=None,
+             output_filename=None, refresh_cache=False, quiet=False, cache_readonly=False):
     """Generate an iCalendar (.ics) file for astronomical events."""
-    # Load translations
-    translations, language = load_translations(language)
     messages = translations.get('messages', {})
 
     included_tags = resolve_included_tags(include_types, exclude_types)
@@ -372,13 +370,19 @@ def generate(start_year, end_year, timezone_str, cache_path, compress_cache=True
     output_filename = output_filename or build_default_filename(
         start_year, end_year, timezone_str, included_tags, language)
 
-    print(messages.get('generating', "Generating ICS for timezone: {timezone}, years: {start}-{end}").format(
-        timezone=timezone_str, start=start_year, end=end_year
-    ))
-    filter_desc = describe_filters(messages, included_tags)
-    if filter_desc:
-        print(messages.get('event_types', "Event types: {filter_desc}").format(
-            filter_desc=filter_desc))
+    if not quiet:
+        print(messages.get('generating', "Generating ICS for timezone: {timezone}, years: {start}-{end}").format(
+            timezone=timezone_str, start=start_year, end=end_year
+        ))
+        filter_desc = describe_filters(messages, included_tags)
+        if filter_desc:
+            print(messages.get('event_types', "Event types: {filter_desc}").format(
+                filter_desc=filter_desc))
+        if cache_readonly:
+            print(messages.get("cache_readonly",
+                  "Cache is read-only; new data won't be saved."))
+    else:
+        filter_desc = describe_filters(messages, included_tags)
 
     # Create main calendar
     cal = Calendar()
@@ -399,7 +403,7 @@ def generate(start_year, end_year, timezone_str, cache_path, compress_cache=True
     tz_info = ZoneInfo(timezone_str)
 
     # Load cached data (moon phases and seasonal events) to avoid unnecessary API calls
-    cache = load_cache(translations, cache_path)
+    cache = load_cache(messages, cache_path)
 
     # Track events for UID generation
     event_count = 0
@@ -407,10 +411,11 @@ def generate(start_year, end_year, timezone_str, cache_path, compress_cache=True
 
     # Generate events for each year
     for year in range(start_year, end_year + 1):
-        print(messages.get('processing',
-              "Processing {year}...").format(year=year))
+        if not quiet:
+            print(messages.get('processing',
+                  "Processing {year}...").format(year=year))
 
-        for event in get_events_for_year(year, translations, included_tags, cache, refresh_cache):
+        for event in get_events_for_year(year, translations, included_tags, cache, refresh_cache, quiet):
             # Convert UTC to target timezone
             local_dt = event["dt"].astimezone(tz_info)
             event_date = local_dt.date()
@@ -430,22 +435,26 @@ def generate(start_year, end_year, timezone_str, cache_path, compress_cache=True
             cal.add_component(ical_event)
             event_count += 1
 
-        print(messages.get('progress', "  {year}: {count} events so far").format(
-            year=year, count=event_count))
+        if not quiet:
+            print(messages.get('progress', "  {year}: {count} events so far").format(
+                year=year, count=event_count))
 
         # Save the updated cache to disk after each year to avoid losing data if interrupted
-        save_cache(cache, cache_path, compress_cache)
+        # -- unless the cache is read-only, in which case we never write at all.
+        if not cache_readonly:
+            save_cache(cache, cache_path, compress_cache)
 
     # Write the calendar file
     with open(output_filename, 'wb') as ics:
         ics.write(cal.to_ical())
 
-    print(messages.get('complete', "Calendar generated: {filename}").format(
-        filename=output_filename))
-    print(messages.get('total_events',
-          "   Total events: {count}").format(count=event_count))
-    print(messages.get('timezone', "   Timezone: {timezone}").format(
-        timezone=timezone_str))
+    if not quiet:
+        print(messages.get('complete', "Calendar generated: {filename}").format(
+            filename=output_filename))
+        print(messages.get('total_events',
+              "   Total events: {count}").format(count=event_count))
+        print(messages.get('timezone', "   Timezone: {timezone}").format(
+            timezone=timezone_str))
 
     return output_filename
 
@@ -563,104 +572,128 @@ def main():
                         help='Language for event names and messages (e.g., en, es, fr, de, ja, zh, pt, it)')
     parser.add_argument('-o', '--output',
                         help='Output filename (default: derived from years, timezone, and filters)')
+    parser.add_argument('-q', '--quiet', action='store_true',
+                        help='Suppress progress output (useful for cron/scheduled runs)')
     parser.add_argument('--refresh-cache', action='store_true',
                         help='Force re-fetching from the API instead of using cached data')
-    parser.add_argument('--version', action='version', version=f'%(prog)s {VERSION}',
-                        help='Show program version and exit')
-    parser.add_argument('--list-languages', action='store_true',
-                        help='List supported languages and exit')
-    parser.add_argument('--list-timezones', action='store_true',
-                        help='List available IANA timezones and exit')
-    parser.add_argument('--list-tags', action='store_true',
-                        help='List available event types and exit')
-    parser.add_argument('--list-categories', action='store_true',
-                        help='List available event categories and their expansions and exit')
-    parser.add_argument('--list-filters', action='store_true',
-                        help='List available include/exclude filters and exit')
-    parser.add_argument('--list-all', action='store_true',
-                        help='List all available languages, timezones, event types, and categories and exit')
     parser.add_argument('--cache-path', default=CACHE_FILENAME,
                         help='Path to the cache file (default: usno_cache.json)')
     parser.add_argument('--no-compress-cache', default=False, action='store_true',
                         help='Do not compress the cache file (default: cache is compressed)')
+    parser.add_argument('--cache-readonly', action='store_true',
+                        help='Never write to the cache file (e.g. it lives on a shared or read-only location)')
+
+    # NOTE: --version is store_true here, not action='version'. argparse's
+    # built-in version action prints and exits *during* parsing, before we'd
+    # ever get a chance to print the "ignoring other flags" notice below --
+    # handling it manually keeps that notice consistent across all four
+    # discovery flags instead of --version being a silent exception.
+    parser.add_argument('--version', action='store_true',
+                        help='Show program version and exit')
+    parser.add_argument('--list', nargs='+', choices=['languages', 'categories'],
+                        help='List supported languages and/or event categories, then exit '
+                        '(e.g. --list languages categories)')
+    parser.add_argument('--search-timezones', metavar='SUBSTRING',
+                        help='Case-insensitive substring search of IANA timezone names, then exit '
+                        '(e.g. --search-timezones america)')
+    parser.add_argument('--detected', action='store_true',
+                        help='Show the timezone and language that would be used by default, then exit')
 
     args = parser.parse_args()
 
-    if args.list_languages:
-        print("Supported languages:")
-        for lang in sorted(get_supported_languages()):
-            print(f"  {lang}")
-        return
+    # Load translations
+    translations, language = load_translations(language)
+    args.language = language  # Update args with resolved language code
+    messages = translations.get('messages', {})
 
-    if args.list_timezones:
-        print("Available IANA timezones:")
-        for tz in sorted(available_timezones()):
-            print(f"  {tz}")
-        return
-
-    if args.list_tags:
-        print("Available event types:")
-        for tag in sorted(get_supported_event_types()):
-            print(f"  {tag}")
-        return
-
-    if args.list_categories:
-        print("Available event categories and their expansions:")
-        for category, expansions in sorted(get_supported_categories().items()):
-            print(f"  {category}: {', '.join(sorted(expansions))}")
-        return
-
-    if args.list_filters:
-        print("Available include/exclude filters:")
-        for filter_type in sorted(get_supported_filters()):
-            print(f"  {filter_type}")
-        return
-
-    if args.list_all:
-        print("Supported languages:")
-        for lang in sorted(get_supported_languages()):
-            print(f"  {lang}")
-        print("\nAvailable IANA timezones:")
-        for tz in sorted(available_timezones()):
-            print(f"  {tz}")
-        print("\nAvailable event types:")
-        for tag in sorted(get_supported_event_types()):
-            print(f"  {tag}")
-        print("\nAvailable event categories and their expansions:")
-        for category, expansions in sorted(get_supported_categories().items()):
-            print(f"  {category}: {', '.join(sorted(expansions))}")
-        return
-
+    # Validate year range
     if args.start_year > args.end_year:
-        parser.error("Start year cannot be greater than end year")
+        parser.error(messages.get("start_year_greater",
+                     "Start year cannot be greater than end year"))
 
+    # Validate timezone
     if args.timezone not in available_timezones():
         parser.error(
-            f"Invalid timezone: {args.timezone}. Use --list-timezones to see available options.")
+            messages.get("invalid_timezone", "Invalid timezone: {args_timezone}. Use --search-timezones to find one.").format(args_timezone=args.timezone))
 
     # Validate that we don't have conflicting include/exclude filters
     if args.include and args.exclude and set(args.include) & set(args.exclude):
-        parser.error("Cannot include and exclude the same event type")
+        parser.error(messages.get("conflicting_filters",
+                     "Cannot include and exclude the same event type"))
 
-    # Validate language
-    supported = get_supported_languages()
-    if args.language not in supported:
-        print(f"Warning: Language '{args.language}' not supported.")
-        print(f"  Available: {', '.join(sorted(supported))}.")
-        print("Falling back to English.")
-        args.language = 'en'
+    # Discovery flags below all print their info and exit, taking precedence
+    # over calendar generation. If a generation-related flag was also given,
+    # we say so before exiting rather than silently ignoring it.
+    discovery_requested = bool(
+        args.search_timezones is not None or args.list or args.detected or args.version)
+    if discovery_requested:
+        generation_flags = [
+            '-s', '--start_year', '-e', '--end_year', '-tz', '--timezone',
+            '--include', '--exclude', '-lang', '--language', '-o', '--output',
+            '-q', '--quiet', '--refresh-cache', '--cache-path',
+            '--no-compress-cache', '--cache-readonly',
+        ]
+
+        def _flag_was_given(flag):
+            # Catches both `--flag value` and `--flag=value` forms.
+            return any(tok == flag or tok.startswith(flag + '=') for tok in sys.argv[1:])
+
+        ignored = [flag for flag in generation_flags if _flag_was_given(flag)]
+        if ignored:
+            print(messages.get("ignoring_generation_flags", "Ignoring {ignored_flages} since a discovery flag was given.").format(
+                ignored_flages=', '.join(ignored)))
+
+        if args.search_timezones is not None:
+            pattern = args.search_timezones.lower()
+            matches = sorted(tz for tz in available_timezones()
+                             if pattern in tz.lower())
+            if matches:
+                for tz in matches:
+                    print(f"  {tz}")
+            else:
+                print(messages.get("no_timezones_matching", "No timezones matching '{args_search_timezones}'.").format(
+                    args_search_timezones=args.search_timezones))
+
+        if args.list:
+            if 'languages' in args.list:
+                print(messages.get("supported_languages", "Supported languages:"))
+                for lang in sorted(get_supported_languages()):
+                    print(f"  {lang}")
+            if 'categories' in args.list:
+                print(messages.get("available_categories",
+                      "Available event categories and their expansions:"))
+                for category, expansions in sorted(get_supported_categories().items()):
+                    print(f"  {category}: {', '.join(sorted(expansions))}")
+
+        if args.detected:
+            print(messages.get("detected_timezone", "Detected timezone: {system_timezone}").format(
+                system_timezone=get_system_timezone()))
+            print(messages.get("detected_language", "Detected language: {system_language}").format(
+                system_language=get_system_language()))
+
+        if args.version:
+            print(messages.get(
+                "version", "Astral Calendar Generator version {VERSION}").format(VERSION=VERSION))
+
+        return
+
+    # Keyword arguments here on purpose -- generate() has many parameters,
+    # and a positional call at that size is fragile.
 
     generate(
         start_year=args.start_year,
         end_year=args.end_year,
         timezone_str=args.timezone,
         cache_path=args.cache_path,
+        translations=translations,
+        language=args.language,
         compress_cache=not args.no_compress_cache,
         include_types=args.include,
         exclude_types=args.exclude,
-        language=args.language,
         output_filename=args.output,
         refresh_cache=args.refresh_cache,
+        quiet=args.quiet,
+        cache_readonly=args.cache_readonly,
     )
 
 
