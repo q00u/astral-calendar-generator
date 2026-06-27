@@ -1,0 +1,45 @@
+{
+  "event_names": {
+    "new_moon": "Nouvelle Lune",
+    "first_quarter": "Premier Quartier",
+    "full_moon": "Pleine Lune",
+    "last_quarter": "Dernier Quartier",
+    "summer_solstice": "Solstice d'Été",
+    "winter_solstice": "Solstice d'Hiver",
+    "vernal_equinox": "Équinoxe de Printemps",
+    "autumnal_equinox": "Équinoxe d'Automne",
+    "perihelion": "Périhélie",
+    "aphelion": "Aphélie"
+  },
+  "calendar": {
+    "name": "Calendrier Astral"
+  },
+  "messages": {
+    "start_year_greater": "L'année de début ne peut pas être supérieure à l'année de fin",
+    "invalid_timezone": "Fuseau horaire invalide: {args_timezone}. Utilisez --search-timezones pour en trouver un.",
+    "conflicting_filters": "Impossible d'inclure et d'exclure le même type d'événement",
+    "ignoring_generation_flags": "Ignorer {ignored_flags} car un indicateur de découverte a été donné.",
+    "no_timezones_matching": "Aucun fuseau horaire ne correspond à '{args_search_timezones}'.",
+    "supported_languages": "Langues prises en charge:",
+    "available_categories": "Catégories d'événements disponibles et leurs expansions:",
+    "detected_timezone": "Fuseau horaire détecté: {system_timezone}",
+    "detected_language": "Langue détectée: {system_language}",
+    "version": "Générateur de Calendrier Astral version {VERSION}",
+    "generating": "Génération du fichier ICS pour le fuseau horaire: {timezone}, années: {start}-{end}",
+    "event_types": "Types d'événements: {filter_desc}",
+    "processing": "Traitement de {year}...",
+    "skipping": "  Ignoré {year}: Année hors de la plage de l'API USNO ({min}-{max})",
+    "error_cache": "  ⚠️  Attention: impossible de lire le cache ({e}); démarrage à partir de zéro.",
+    "retrying": "  ⚠️  Tentative {attempt}/{max} échouée. Nouvelle tentative dans {delay}s...",
+    "error_fetch": "Échec de la récupération des données {category} pour {year}: {e}",
+    "error_processing": "  ⚠️  Erreur lors du traitement de {year}: {e}",
+    "skipping_error": "  ⚠️  Ignoré {year} en raison d'une erreur.",
+    "cache_readonly": "Le cache est en lecture seule; les nouvelles données ne seront pas sauvegardées.",
+    "complete": "✅ Calendrier généré: {filename}",
+    "total_events": "   Total d'événements: {count}",
+    "timezone": "   Fuseau horaire: {timezone}",
+    "including": "Uniquement {tags}",
+    "excluding": "Excluant {tags}",
+    "progress": "  {year}: {count} événements jusqu'à présent"
+  }
+}

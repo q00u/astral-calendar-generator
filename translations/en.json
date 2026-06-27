@@ -1,0 +1,57 @@
+{
+  "event_names": {
+    "new_moon": "New Moon",
+    "first_quarter": "First Quarter",
+    "full_moon": "Full Moon",
+    "last_quarter": "Last Quarter",
+    "summer_solstice": "Summer Solstice",
+    "winter_solstice": "Winter Solstice",
+    "vernal_equinox": "Vernal Equinox",
+    "autumnal_equinox": "Autumnal Equinox",
+    "perihelion": "Perihelion",
+    "aphelion": "Aphelion"
+  },
+  "emoji": {
+    "new_moon": "🌑",
+    "first_quarter": "🌓",
+    "full_moon": "🌕",
+    "last_quarter": "🌗",
+    "summer_solstice": "☀️",
+    "winter_solstice": "❄️",
+    "vernal_equinox": "🌱",
+    "autumnal_equinox": "🍂",
+    "perihelion": "🥵",
+    "aphelion": "🥶"
+  },
+  "calendar": {
+    "name": "Astral Calendar"
+  },
+  "messages": {
+    "start_year_greater": "Start year cannot be greater than end year",
+    "invalid_timezone": "Invalid timezone: {args_timezone}. Use --search-timezones to find one.",
+    "conflicting_filters": "Cannot include and exclude the same event type",
+    "ignoring_generation_flags": "Ignoring {ignored_flags} since a discovery flag was given.",
+    "no_timezones_matching": "No timezones matching '{args_search_timezones}'.",
+    "supported_languages": "Supported languages:",
+    "available_categories": "Available event categories and their expansions:",
+    "detected_timezone": "Detected timezone: {system_timezone}",
+    "detected_language": "Detected language: {system_language}",
+    "version": "Astral Calendar Generator version {VERSION}",
+    "generating": "Generating ICS for timezone: {timezone}, years: {start}-{end}",
+    "event_types": "Event types: {filter_desc}",
+    "processing": "Processing {year}...",
+    "skipping": "  Skipping {year}: Year out USNO API range ({min}-{max})",
+    "error_cache": "  ⚠️  Warning: couldn't read cache ({e}); starting fresh.",
+    "retrying": "  ⚠️  Attempt {attempt}/{max} failed. Retrying in {delay}s...",
+    "error_fetch": "Failed to fetch {category} data for {year}: {e}",
+    "error_processing": "  ⚠️  Error processing {year}: {e}",
+    "skipping_error": "  ⚠️  Skipping {year} due to error.",
+    "cache_readonly": "Cache is read-only; new data won't be saved.",
+    "complete": "✅ Calendar generated: {filename}",
+    "total_events": "   Total events: {count}",
+    "timezone": "   Timezone: {timezone}",
+    "including": "Only {tags}",
+    "excluding": "Excluding {tags}",
+    "progress": "  {year}: {count} events so far"
+  }
+}

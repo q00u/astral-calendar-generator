@@ -1,0 +1,45 @@
+{
+  "event_names": {
+    "new_moon": "新月",
+    "first_quarter": "上弦月",
+    "full_moon": "满月",
+    "last_quarter": "下弦月",
+    "summer_solstice": "夏至",
+    "winter_solstice": "冬至",
+    "vernal_equinox": "春分",
+    "autumnal_equinox": "秋分",
+    "perihelion": "近日点",
+    "aphelion": "远日点"
+  },
+  "calendar": {
+    "name": "天文日历"
+  },
+  "messages": {
+    "start_year_greater": "开始年份不能大于结束年份",
+    "invalid_timezone": "无效时区: {args_timezone}。请使用 --search-timezones 查找。",
+    "conflicting_filters": "不能同时包含和排除同一事件类型",
+    "ignoring_generation_flags": "由于指定了发现标志，忽略 {ignored_flags}。",
+    "no_timezones_matching": "没有匹配 '{args_search_timezones}' 的时区。",
+    "supported_languages": "支持的语言:",
+    "available_categories": "可用的事件类别及其扩展:",
+    "detected_timezone": "检测到时区: {system_timezone}",
+    "detected_language": "检测到语言: {system_language}",
+    "version": "Astral Calendar Generator 版本 {VERSION}",
+    "generating": "正在生成ICS文件: 时区 {timezone}, 年份 {start}-{end}",
+    "event_types": "事件类型: {filter_desc}",
+    "processing": "正在处理 {year}...",
+    "skipping": "  跳过 {year}: 年份超出USNO API范围 ({min}-{max})",
+    "error_cache": "  ⚠️  警告: 无法读取缓存 ({e}); 正在重新开始。",
+    "retrying": "  ⚠️  尝试 {attempt}/{max} 失败。{delay}秒后重试...",
+    "error_fetch": "获取 {year} 的 {category} 数据失败: {e}",
+    "error_processing": "  ⚠️  处理 {year} 时出错: {e}",
+    "skipping_error": "  ⚠️  由于错误，跳过 {year}。",
+    "cache_readonly": "缓存为只读; 不会保存新数据。",
+    "complete": "✅ 日历生成完毕: {filename}",
+    "total_events": "   事件总数: {count}",
+    "timezone": "   时区: {timezone}",
+    "including": "仅 {tags}",
+    "excluding": "排除 {tags}",
+    "progress": "  {year}: 已有 {count} 个事件"
+  }
+}

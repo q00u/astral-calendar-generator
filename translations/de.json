@@ -1,0 +1,45 @@
+{
+  "event_names": {
+    "new_moon": "Neumond",
+    "first_quarter": "Erstes Viertel",
+    "full_moon": "Vollmond",
+    "last_quarter": "Letztes Viertel",
+    "summer_solstice": "Sommersonnenwende",
+    "winter_solstice": "Wintersonnenwende",
+    "vernal_equinox": "Frühlings-Tagundnachtgleiche",
+    "autumnal_equinox": "Herbst-Tagundnachtgleiche",
+    "perihelion": "Perihel",
+    "aphelion": "Aphel"
+  },
+  "calendar": {
+    "name": "Astralkalender"
+  },
+  "messages": {
+    "start_year_greater": "Das Startjahr darf nicht größer als das Endjahr sein",
+    "invalid_timezone": "Ungültige Zeitzone: {args_timezone}. Verwenden Sie --search-timezones, um eine zu finden.",
+    "conflicting_filters": "Kann denselben Ereignistyp nicht einschließen und ausschließen",
+    "ignoring_generation_flags": "Ignoriere {ignored_flags}, da eine Discovery-Flagge angegeben wurde.",
+    "no_timezones_matching": "Keine Zeitzonen, die '{args_search_timezones}' entsprechen.",
+    "supported_languages": "Unterstützte Sprachen:",
+    "available_categories": "Verfügbare Ereigniskategorien und ihre Erweiterungen:",
+    "detected_timezone": "Erkannte Zeitzone: {system_timezone}",
+    "detected_language": "Erkannte Sprache: {system_language}",
+    "version": "Astral Calendar Generator Version {VERSION}",
+    "generating": "Generiere ICS für Zeitzone: {timezone}, Jahre: {start}-{end}",
+    "event_types": "Ereignistypen: {filter_desc}",
+    "processing": "Verarbeite {year}...",
+    "skipping": "  Überspringe {year}: Jahr außerhalb des USNO API-Bereichs ({min}-{max})",
+    "error_cache": "  ⚠️  Warnung: Cache konnte nicht gelesen werden ({e}); starte neu.",
+    "retrying": "  ⚠️  Versuch {attempt}/{max} fehlgeschlagen. Wiederholung in {delay}s...",
+    "error_fetch": "Fehler beim Abrufen der {category}-Daten für {year}: {e}",
+    "error_processing": "  ⚠️  Fehler beim Verarbeiten von {year}: {e}",
+    "skipping_error": "  ⚠️  Überspringe {year} aufgrund eines Fehlers.",
+    "cache_readonly": "Cache ist schreibgeschützt; neue Daten werden nicht gespeichert.",
+    "complete": "✅ Kalender generiert: {filename}",
+    "total_events": "   Gesamtereignisse: {count}",
+    "timezone": "   Zeitzone: {timezone}",
+    "including": "Nur {tags}",
+    "excluding": "Ausschließend {tags}",
+    "progress": "  {year}: {count} Ereignisse bisher"
+  }
+}
