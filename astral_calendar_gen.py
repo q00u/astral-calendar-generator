@@ -642,8 +642,8 @@ def main():
 
         ignored = [flag for flag in generation_flags if _flag_was_given(flag)]
         if ignored:
-            print(messages.get("ignoring_generation_flags", "Ignoring {ignored_flages} since a discovery flag was given.").format(
-                ignored_flages=', '.join(ignored)))
+            print(messages.get("ignoring_generation_flags", "Ignoring {ignored_flags} since a discovery flag was given.").format(
+                ignored_flags=', '.join(ignored)))
             include_gap = True
 
         if args.search_timezones is not None:

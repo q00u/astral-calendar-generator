@@ -30,7 +30,7 @@
     "start_year_greater": "Start year cannot be greater than end year",
     "invalid_timezone": "Invalid timezone: {args_timezone}. Use --search-timezones to find one.",
     "conflicting_filters": "Cannot include and exclude the same event type",
-    "ignoring_generation_flags": "Ignoring {ignored_flages} since a discovery flag was given.",
+    "ignoring_generation_flags": "Ignoring {ignored_flags} since a discovery flag was given.",
     "no_timezones_matching": "No timezones matching '{args_search_timezones}'.",
     "supported_languages": "Supported languages:",
     "available_categories": "Available event categories and their expansions:",
